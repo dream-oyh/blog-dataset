@@ -48,6 +48,7 @@ struct MarkdownTextEditor: NSViewRepresentable {
         )
 
         scrollView.documentView = textView
+        textView.applyMarkdownHighlighting()
         return scrollView
     }
 
@@ -61,6 +62,7 @@ struct MarkdownTextEditor: NSViewRepresentable {
             let safeLocation = min(previousSelection.location, maxLocation)
             let safeLength = min(previousSelection.length, maxLocation - safeLocation)
             textView.setSelectedRange(NSRange(location: safeLocation, length: safeLength))
+            textView.applyMarkdownHighlighting()
         }
     }
 
@@ -72,11 +74,12 @@ struct MarkdownTextEditor: NSViewRepresentable {
         }
 
         func textDidChange(_ notification: Notification) {
-            guard let textView = notification.object as? NSTextView else { return }
+            guard let textView = notification.object as? MarkdownNSTextView else { return }
             guard !textView.hasMarkedText() else { return }
             if parent.text != textView.string {
                 parent.text = textView.string
             }
+            textView.applyMarkdownHighlighting()
         }
     }
 }
@@ -132,6 +135,15 @@ final class MarkdownNSTextView: NSTextView {
 
         if mods == [.command, .shift], let key = event.charactersIgnoringModifiers?.lowercased(), key == "x" {
             toggleWrap(prefix: "~~", suffix: "~~")
+            return
+        }
+
+        // Tab / Shift+Tab indentation (2 spaces, matching VuePress markdown lists)
+        if event.keyCode == 48,
+           !mods.contains(.command),
+           !mods.contains(.control),
+           !mods.contains(.option) {
+            handleIndentation(outdent: mods.contains(.shift))
             return
         }
 
@@ -304,5 +316,194 @@ final class MarkdownNSTextView: NSTextView {
 
     private func substring(_ text: String, _ range: NSRange) -> String {
         (text as NSString).substring(with: range)
+    }
+
+    // MARK: - Tab / Shift+Tab Indentation
+
+    private func handleIndentation(outdent: Bool) {
+        let indentUnit = "  "
+        let nsText = string as NSString
+        let selection = selectedRange()
+
+        // Plain single-line cursor with no selection on Tab: insert spaces directly
+        if !outdent && selection.length == 0 {
+            let lineRange = nsText.lineRange(for: selection)
+            let line = nsText.substring(with: lineRange)
+            let isListLine = firstMatch(in: line, pattern: #"^\s*([-*+]|\d+\.)\s"#) != nil
+            if !isListLine {
+                insertText(indentUnit, replacementRange: selection)
+                return
+            }
+        }
+
+        // Indent or outdent every line touched by the selection
+        let blockRange = nsText.lineRange(for: selection)
+        let blockText = nsText.substring(with: blockRange)
+        let lines = blockText.components(separatedBy: "\n")
+
+        var newLines: [String] = []
+        var firstLineDelta = 0
+        var totalDelta = 0
+
+        for (index, line) in lines.enumerated() {
+            // Avoid indenting the trailing empty segment created by a terminating "\n"
+            if index == lines.count - 1 && line.isEmpty && lines.count > 1 {
+                newLines.append(line)
+                continue
+            }
+
+            if outdent {
+                if line.hasPrefix(indentUnit) {
+                    newLines.append(String(line.dropFirst(indentUnit.count)))
+                    if index == 0 { firstLineDelta = -indentUnit.count }
+                    totalDelta -= indentUnit.count
+                } else if line.hasPrefix("\t") || line.hasPrefix(" ") {
+                    newLines.append(String(line.dropFirst(1)))
+                    if index == 0 { firstLineDelta = -1 }
+                    totalDelta -= 1
+                } else {
+                    newLines.append(line)
+                }
+            } else {
+                newLines.append(indentUnit + line)
+                if index == 0 { firstLineDelta = indentUnit.count }
+                totalDelta += indentUnit.count
+            }
+        }
+
+        let replacement = newLines.joined(separator: "\n")
+        guard replacement != blockText else { return }
+
+        if shouldChangeText(in: blockRange, replacementString: replacement) {
+            replaceCharacters(in: blockRange, with: replacement)
+            didChangeText()
+
+            let newLocation = max(blockRange.location, selection.location + firstLineDelta)
+            let newLength = selection.length == 0
+                ? 0
+                : max(0, selection.length + (totalDelta - firstLineDelta))
+            let maxLen = (string as NSString).length
+            let clampedLoc = min(newLocation, maxLen)
+            let clampedLen = min(newLength, maxLen - clampedLoc)
+            setSelectedRange(NSRange(location: clampedLoc, length: clampedLen))
+        }
+    }
+
+    // MARK: - Lightweight Markdown Syntax Highlighting
+
+    func applyMarkdownHighlighting() {
+        guard let storage = textStorage, !hasMarkedText() else { return }
+
+        let baseSize = NSFont.systemFontSize + 0.5
+        let baseFont = NSFont.systemFont(ofSize: baseSize)
+        let boldFont = NSFont.boldSystemFont(ofSize: baseSize)
+        let italicFont = NSFontManager.shared.convert(baseFont, toHaveTrait: .italicFontMask)
+        let codeFont = NSFont.monospacedSystemFont(ofSize: baseSize - 0.5, weight: .regular)
+        let listMarkerFont = NSFont.monospacedSystemFont(ofSize: baseSize, weight: .semibold)
+
+        let fullRange = NSRange(location: 0, length: storage.length)
+        let savedSelection = selectedRange()
+
+        let baseAttributes: [NSAttributedString.Key: Any] = [
+            .font: baseFont,
+            .foregroundColor: NSColor.labelColor,
+        ]
+        typingAttributes = baseAttributes
+
+        guard fullRange.length > 0 else { return }
+
+        storage.beginEditing()
+        storage.setAttributes(baseAttributes, range: fullRange)
+
+        let text = storage.string
+
+        // Headings (# ...)
+        applyRegex(#"^(#{1,6})(\s+.*)$"#, options: [.anchorsMatchLines], in: text, to: storage) { match in
+            let full = match.range
+            let hashes = match.range(at: 1)
+            storage.addAttributes([.font: boldFont, .foregroundColor: NSColor.systemBlue], range: full)
+            storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: hashes)
+        }
+
+        // Blockquotes (> ...)
+        applyRegex(#"^(>)(\s?.*)$"#, options: [.anchorsMatchLines], in: text, to: storage) { match in
+            storage.addAttribute(.foregroundColor, value: NSColor.secondaryLabelColor, range: match.range)
+            storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: match.range(at: 1))
+        }
+
+        // List markers (-, *, +, 1.)
+        applyRegex(#"^\s*([-*+]|\d+\.)(?=\s)"#, options: [.anchorsMatchLines], in: text, to: storage) { match in
+            let markerRange = match.range(at: 1)
+            storage.addAttributes([.font: listMarkerFont, .foregroundColor: NSColor.systemOrange], range: markerRange)
+        }
+
+        // Bold (**text** or __text__)
+        applyRegex(#"(\*\*|__)([^\n]+?)\1"#, options: [], in: text, to: storage) { match in
+            let full = match.range
+            let delimLen = match.range(at: 1).length
+            storage.addAttribute(.font, value: boldFont, range: full)
+            storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: NSRange(location: full.location, length: delimLen))
+            storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: NSRange(location: NSMaxRange(full) - delimLen, length: delimLen))
+        }
+
+        // Italic (*text*)
+        applyRegex(#"(?<!\*)\*(?!\*)([^*\n]+)(?<!\*)\*(?!\*)"#, options: [], in: text, to: storage) { match in
+            let full = match.range
+            storage.addAttribute(.font, value: italicFont, range: full)
+            storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: NSRange(location: full.location, length: 1))
+            storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: NSRange(location: NSMaxRange(full) - 1, length: 1))
+        }
+
+        // Strikethrough (~~text~~)
+        applyRegex(#"(~~)([^~\n]+)(~~)"#, options: [], in: text, to: storage) { match in
+            let full = match.range
+            storage.addAttributes([
+                .strikethroughStyle: NSUnderlineStyle.single.rawValue,
+                .foregroundColor: NSColor.secondaryLabelColor,
+            ], range: full)
+            storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: match.range(at: 1))
+            storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: match.range(at: 3))
+        }
+
+        // Links ([text](url))
+        applyRegex(#"(\[)([^\]\n]+)(\]\()([^)\n]+)(\))"#, options: [], in: text, to: storage) { match in
+            storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: match.range(at: 1))
+            storage.addAttributes([
+                .foregroundColor: NSColor.systemBlue,
+                .underlineStyle: NSUnderlineStyle.single.rawValue,
+            ], range: match.range(at: 2))
+            storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: match.range(at: 3))
+            storage.addAttribute(.foregroundColor, value: NSColor.systemTeal, range: match.range(at: 4))
+            storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: match.range(at: 5))
+        }
+
+        // Inline code (`code`) applied last so markers inside code stay literal
+        applyRegex(#"`[^`\n]+`"#, options: [], in: text, to: storage) { match in
+            storage.addAttributes([
+                .font: codeFont,
+                .foregroundColor: NSColor.systemIndigo,
+                .backgroundColor: NSColor.quaternaryLabelColor,
+            ], range: match.range)
+        }
+
+        storage.endEditing()
+
+        if selectedRange() != savedSelection {
+            setSelectedRange(savedSelection)
+        }
+    }
+
+    private func applyRegex(
+        _ pattern: String,
+        options: NSRegularExpression.Options,
+        in text: String,
+        to storage: NSTextStorage,
+        handler: (NSTextCheckingResult) -> Void
+    ) {
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: options) else { return }
+        let fullRange = NSRange(location: 0, length: storage.length)
+        for match in regex.matches(in: text, range: fullRange) {
+            handler(match)
+        }
     }
 }

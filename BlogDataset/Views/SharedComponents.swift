@@ -304,7 +304,7 @@ struct NoteEditorBox: View {
                         RoundedRectangle(cornerRadius: 6)
                             .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
                     )
-                Text("选中文字按 *（连按两次加粗）/ ~ / ` / () / [] / \"\" 包裹；⌘B 加粗、⌘I 斜体、⌘E 行内代码、⌘K 链接、⇧⌘X 删除线、回车自动续列表。")
+                Text("选中按 *（连按两次加粗）/ ~ / ` / () / [] / \"\" 包裹；⌘B 加粗、⌘I 斜体、⌘E 代码、⌘K 链接、⇧⌘X 删除线；Tab / ⇧Tab 缩进、回车续列表。")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
