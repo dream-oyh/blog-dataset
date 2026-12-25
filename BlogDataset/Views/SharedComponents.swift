@@ -101,7 +101,7 @@ struct ScoreInputField: View {
                     let trimmed = raw.trimmingCharacters(in: .whitespaces)
                     if trimmed.isEmpty {
                         if value != nil { value = nil }
-                    } else if let parsed = Double(trimmed), parsed >= 0, parsed <= 10 {
+                    } else if let parsed = Double(trimmed), parsed.isFinite {
                         if value != parsed { value = parsed }
                     }
                 }

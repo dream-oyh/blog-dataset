@@ -99,7 +99,7 @@ struct MusicEditorView: View {
                 GroupBox {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
-                            Text("四维评分（0~10，低于 6 分网页标红）")
+                            Text("四维评分（低于 6 分网页标红）")
                                 .font(.headline)
                             Spacer()
                             if let avg = record.scores?.average {

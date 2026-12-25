@@ -185,8 +185,9 @@ final class ProcessManager {
             let output = Self.runShellSync(
                 "cd \(Self.shellSingleQuote(repoPath)) && git status --short"
             )
+            let cleaned = Self.stripShellNoise(output)
             await MainActor.run {
-                self?.gitStatusSummary = output.trimmingCharacters(in: .whitespacesAndNewlines)
+                self?.gitStatusSummary = cleaned
             }
         }
     }
@@ -208,8 +209,10 @@ final class ProcessManager {
         pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
             let data = handle.availableData
             guard !data.isEmpty, let chunk = String(data: data, encoding: .utf8) else { return }
+            let cleaned = Self.stripShellNoise(chunk, trimOuterWhitespace: false)
+            guard !cleaned.isEmpty else { return }
             Task { @MainActor [weak self] in
-                self?.deployLog += chunk
+                self?.deployLog += cleaned
             }
         }
 
@@ -243,6 +246,19 @@ final class ProcessManager {
 
     nonisolated private static func shellSingleQuote(_ value: String) -> String {
         "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
+
+    nonisolated private static func stripShellNoise(_ text: String, trimOuterWhitespace: Bool = true) -> String {
+        let withoutANSI = text.replacingOccurrences(
+            of: #"\u{001B}\[[0-9;]*[A-Za-z]"#,
+            with: "",
+            options: .regularExpression
+        )
+        let lines = withoutANSI.components(separatedBy: "\n").filter { line in
+            !line.contains("starship::print")
+        }
+        let joined = lines.joined(separator: "\n")
+        return trimOuterWhitespace ? joined.trimmingCharacters(in: .whitespacesAndNewlines) : joined
     }
 
     nonisolated private static func runShellSync(_ command: String) -> String {

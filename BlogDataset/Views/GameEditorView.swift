@@ -91,7 +91,7 @@ struct GameEditorView: View {
                 GroupBox {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
-                            Text("四维评分（0~10，留空显示 -）")
+                            Text("四维评分（留空显示 -）")
                                 .font(.headline)
                             Spacer()
                             if let avg = game.scores?.average {
