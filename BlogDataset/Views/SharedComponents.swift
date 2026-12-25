@@ -297,18 +297,14 @@ struct NoteEditorBox: View {
     var body: some View {
         GroupBox(title) {
             VStack(alignment: .leading, spacing: 6) {
-                TextEditor(text: $text)
-                    .font(.body)
-                    .frame(minHeight: 150)
-                    .scrollContentBackground(.hidden)
-                    .padding(6)
-                    .background(Color(nsColor: .textBackgroundColor))
+                MarkdownTextEditor(text: $text)
+                    .frame(minHeight: 160)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
                     .overlay(
                         RoundedRectangle(cornerRadius: 6)
                             .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
                     )
-                Text("留空时不写入空插槽；保存时仅在内容改动的情况下更新对应 Markdown 文件。")
+                Text("选中文字按 *（连按两次加粗）/ ~ / ` / () / [] / \"\" 包裹；⌘B 加粗、⌘I 斜体、⌘E 行内代码、⌘K 链接、⇧⌘X 删除线、回车自动续列表。")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
