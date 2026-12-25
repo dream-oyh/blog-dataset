@@ -30,6 +30,10 @@ struct BlogDatasetApp: App {
             )
             .onAppear {
                 appDelegate.processManager = processManager
+                appDelegate.windowDidOpen(id: "main")
+            }
+            .onDisappear {
+                appDelegate.windowDidClose(id: "main")
             }
         }
         .defaultSize(width: 1080, height: 700)
@@ -53,12 +57,36 @@ struct BlogDatasetApp: App {
                 store: store,
                 launchAtLogin: launchAtLogin
             )
+            .onAppear {
+                appDelegate.windowDidOpen(id: "settings")
+            }
+            .onDisappear {
+                appDelegate.windowDidClose(id: "settings")
+            }
         }
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     weak var processManager: ProcessManager?
+    private var activeWindowIDs: Set<String> = []
+
+    @MainActor
+    func windowDidOpen(id: String) {
+        activeWindowIDs.insert(id)
+        if NSApp.activationPolicy() != .regular {
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
+        }
+    }
+
+    @MainActor
+    func windowDidClose(id: String) {
+        activeWindowIDs.remove(id)
+        if activeWindowIDs.isEmpty && NSApp.activationPolicy() != .accessory {
+            NSApp.setActivationPolicy(.accessory)
+        }
+    }
 
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated {
