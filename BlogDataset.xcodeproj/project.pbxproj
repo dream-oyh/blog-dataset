@@ -1,0 +1,318 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B10000000000000000000001 /* BlogDatasetApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000001 /* BlogDatasetApp.swift */; };
+		B10000000000000000000002 /* DatasetModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* DatasetModels.swift */; };
+		B10000000000000000000003 /* CleanJSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000003 /* CleanJSON.swift */; };
+		B10000000000000000000004 /* MarkdownSlotService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000004 /* MarkdownSlotService.swift */; };
+		B10000000000000000000005 /* DatasetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000005 /* DatasetStore.swift */; };
+		B10000000000000000000006 /* ProcessManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000006 /* ProcessManager.swift */; };
+		B10000000000000000000007 /* LaunchAtLoginManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000007 /* LaunchAtLoginManager.swift */; };
+		B10000000000000000000008 /* MenuBarPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000008 /* MenuBarPanelView.swift */; };
+		B10000000000000000000009 /* MainWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000009 /* MainWindowView.swift */; };
+		B10000000000000000000010 /* ItemListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000010 /* ItemListView.swift */; };
+		B10000000000000000000011 /* GameEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000011 /* GameEditorView.swift */; };
+		B10000000000000000000012 /* MusicEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000012 /* MusicEditorView.swift */; };
+		B10000000000000000000013 /* BookEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000013 /* BookEditorView.swift */; };
+		B10000000000000000000014 /* SharedComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000014 /* SharedComponents.swift */; };
+		B10000000000000000000015 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000015 /* SettingsView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		P10000000000000000000001 /* BlogDataset.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BlogDataset.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F10000000000000000000001 /* BlogDatasetApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlogDatasetApp.swift; sourceTree = "<group>"; };
+		F10000000000000000000002 /* DatasetModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatasetModels.swift; sourceTree = "<group>"; };
+		F10000000000000000000003 /* CleanJSON.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanJSON.swift; sourceTree = "<group>"; };
+		F10000000000000000000004 /* MarkdownSlotService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownSlotService.swift; sourceTree = "<group>"; };
+		F10000000000000000000005 /* DatasetStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatasetStore.swift; sourceTree = "<group>"; };
+		F10000000000000000000006 /* ProcessManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessManager.swift; sourceTree = "<group>"; };
+		F10000000000000000000007 /* LaunchAtLoginManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLoginManager.swift; sourceTree = "<group>"; };
+		F10000000000000000000008 /* MenuBarPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarPanelView.swift; sourceTree = "<group>"; };
+		F10000000000000000000009 /* MainWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindowView.swift; sourceTree = "<group>"; };
+		F10000000000000000000010 /* ItemListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemListView.swift; sourceTree = "<group>"; };
+		F10000000000000000000011 /* GameEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameEditorView.swift; sourceTree = "<group>"; };
+		F10000000000000000000012 /* MusicEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicEditorView.swift; sourceTree = "<group>"; };
+		F10000000000000000000013 /* BookEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookEditorView.swift; sourceTree = "<group>"; };
+		F10000000000000000000014 /* SharedComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedComponents.swift; sourceTree = "<group>"; };
+		F10000000000000000000015 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		F10000000000000000000016 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F10000000000000000000017 /* BlogDataset.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BlogDataset.entitlements; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		FW1000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		G10000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				G10000000000000000000002 /* BlogDataset */,
+				G10000000000000000000007 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		G10000000000000000000002 /* BlogDataset */ = {
+			isa = PBXGroup;
+			children = (
+				G10000000000000000000003 /* App */,
+				G10000000000000000000004 /* Models */,
+				G10000000000000000000005 /* Services */,
+				G10000000000000000000006 /* Views */,
+				F10000000000000000000016 /* Info.plist */,
+				F10000000000000000000017 /* BlogDataset.entitlements */,
+			);
+			path = BlogDataset;
+			sourceTree = "<group>";
+		};
+		G10000000000000000000003 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000001 /* BlogDatasetApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		G10000000000000000000004 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000002 /* DatasetModels.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		G10000000000000000000005 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000003 /* CleanJSON.swift */,
+				F10000000000000000000004 /* MarkdownSlotService.swift */,
+				F10000000000000000000005 /* DatasetStore.swift */,
+				F10000000000000000000006 /* ProcessManager.swift */,
+				F10000000000000000000007 /* LaunchAtLoginManager.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		G10000000000000000000006 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000008 /* MenuBarPanelView.swift */,
+				F10000000000000000000009 /* MainWindowView.swift */,
+				F10000000000000000000010 /* ItemListView.swift */,
+				F10000000000000000000011 /* GameEditorView.swift */,
+				F10000000000000000000012 /* MusicEditorView.swift */,
+				F10000000000000000000013 /* BookEditorView.swift */,
+				F10000000000000000000014 /* SharedComponents.swift */,
+				F10000000000000000000015 /* SettingsView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		G10000000000000000000007 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				P10000000000000000000001 /* BlogDataset.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		T10000000000000000000001 /* BlogDataset */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CL1000000000000000000002 /* Build configuration list for PBXNativeTarget "BlogDataset" */;
+			buildPhases = (
+				S10000000000000000000001 /* Sources */,
+				FW1000000000000000000001 /* Frameworks */,
+				R10000000000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BlogDataset;
+			productName = BlogDataset;
+			productReference = P10000000000000000000001 /* BlogDataset.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		PR1000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2730;
+			};
+			buildConfigurationList = CL1000000000000000000001 /* Build configuration list for PBXProject "BlogDataset" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = zh_CN;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				zh_CN,
+				Base,
+			);
+			mainGroup = G10000000000000000000001;
+			productRefGroup = G10000000000000000000007 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				T10000000000000000000001 /* BlogDataset */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		R10000000000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		S10000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000001 /* BlogDatasetApp.swift in Sources */,
+				B10000000000000000000002 /* DatasetModels.swift in Sources */,
+				B10000000000000000000003 /* CleanJSON.swift in Sources */,
+				B10000000000000000000004 /* MarkdownSlotService.swift in Sources */,
+				B10000000000000000000005 /* DatasetStore.swift in Sources */,
+				B10000000000000000000006 /* ProcessManager.swift in Sources */,
+				B10000000000000000000007 /* LaunchAtLoginManager.swift in Sources */,
+				B10000000000000000000008 /* MenuBarPanelView.swift in Sources */,
+				B10000000000000000000009 /* MainWindowView.swift in Sources */,
+				B10000000000000000000010 /* ItemListView.swift in Sources */,
+				B10000000000000000000011 /* GameEditorView.swift in Sources */,
+				B10000000000000000000012 /* MusicEditorView.swift in Sources */,
+				B10000000000000000000013 /* BookEditorView.swift in Sources */,
+				B10000000000000000000014 /* SharedComponents.swift in Sources */,
+				B10000000000000000000015 /* SettingsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		BC1000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		BC1000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		BC1000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = BlogDataset/BlogDataset.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BlogDataset/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dreamoyh.BlogDataset;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		BC1000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = BlogDataset/BlogDataset.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BlogDataset/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dreamoyh.BlogDataset;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		CL1000000000000000000001 /* Build configuration list for PBXProject "BlogDataset" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BC1000000000000000000001 /* Debug */,
+				BC1000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CL1000000000000000000002 /* Build configuration list for PBXNativeTarget "BlogDataset" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BC1000000000000000000003 /* Debug */,
+				BC1000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = PR1000000000000000000001 /* Project object */;
+}
