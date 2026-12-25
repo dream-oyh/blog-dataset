@@ -74,10 +74,14 @@ struct ItemListView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                } else if (game.status ?? "").isEmpty {
+                    Text(" ")
+                        .font(.caption)
                 }
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 3)
+        .frame(minHeight: 38, alignment: .center)
     }
 
     private func musicRow(_ record: MusicRecord, subtitle: String) -> some View {
@@ -98,14 +102,13 @@ struct ItemListView: View {
                         .foregroundStyle(avg < 6 ? .red : .secondary)
                 }
             }
-            if !subtitle.isEmpty {
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
+            Text(subtitle.isEmpty ? "未填写歌手" : subtitle)
+                .font(.caption)
+                .foregroundStyle(subtitle.isEmpty ? .tertiary : .secondary)
+                .lineLimit(1)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 3)
+        .frame(minHeight: 38, alignment: .center)
     }
 
     private func bookRow(_ book: BookRecord) -> some View {
@@ -137,7 +140,8 @@ struct ItemListView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 3)
+        .frame(minHeight: 38, alignment: .center)
     }
 
     @ViewBuilder
