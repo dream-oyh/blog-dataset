@@ -71,8 +71,17 @@ final class DatasetStore {
     }
 
     var knownAlbumNames: [String] {
-        let names = albums.map { $0.name.trimmingCharacters(in: .whitespaces) }
-        return Array(Set(names.filter { !$0.isEmpty })).sorted()
+        let fromAlbums = albums.map { $0.name.trimmingCharacters(in: .whitespaces) }
+        let fromSingles = singles.compactMap { $0.album?.trimmingCharacters(in: .whitespaces) }
+        var seenLower: Set<String> = []
+        var result: [String] = []
+        for name in fromAlbums + fromSingles where !name.isEmpty && name != "-" {
+            let key = name.lowercased()
+            if seenLower.insert(key).inserted {
+                result.append(name)
+            }
+        }
+        return result.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
     }
 
     var knownMusicTags: [String] {
