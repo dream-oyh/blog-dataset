@@ -11,6 +11,7 @@ final class DatasetStore {
     var repoPath: String {
         didSet {
             UserDefaults.standard.set(repoPath, forKey: Self.repoPathDefaultsKey)
+            startWatching()
         }
     }
 
@@ -32,12 +33,28 @@ final class DatasetStore {
     var searchText: String = ""
 
     var isDirty: Bool = false
+    var externalConflicts: Set<DatasetKind> = []
     var statusMessage: String?
     var errorMessage: String?
 
     /// Tracked slot keys deleted since last save so markdown cleanup stays surgical.
     private var removedSlots: [DatasetKind: Set<String>] = [:]
     private var dirtyKinds: Set<DatasetKind> = []
+    private var fileSnapshots: [String: Data] = [:]
+    private var watcher: DirectoryWatcher?
+
+    private static let metaRelativePath = "src/.vuepress/data/meta.json"
+    private static let watchedRelativePaths: [String] = [
+        "src/.vuepress/data/meta.json",
+        "src/.vuepress/data/games.json",
+        "src/.vuepress/data/music_albums.json",
+        "src/.vuepress/data/music_singles.json",
+        "src/.vuepress/data/readBooks_zh.json",
+        "src/.vuepress/data/readBooks_en.json",
+        "src/articles/game.md",
+        "src/articles/music.md",
+        "src/articles/read.md",
+    ]
 
     var repoURL: URL {
         URL(fileURLWithPath: repoPath, isDirectory: true)
@@ -73,6 +90,177 @@ final class DatasetStore {
         let savedPort = UserDefaults.standard.integer(forKey: Self.previewPortDefaultsKey)
         self.previewPort = savedPort > 0 ? savedPort : 8080
         reloadAll()
+        startWatching()
+    }
+
+    // MARK: - File Watching & Auto-Sync
+
+    private func startWatching() {
+        if watcher == nil {
+            watcher = DirectoryWatcher(debounceInterval: 0.3) { [weak self] in
+                self?.checkForExternalChanges()
+            }
+        }
+        let dirs = [
+            repoURL.appendingPathComponent("src/.vuepress/data", isDirectory: true),
+            repoURL.appendingPathComponent("src/articles", isDirectory: true),
+        ]
+        watcher?.watch(directories: dirs)
+    }
+
+    func checkForExternalChanges() {
+        guard FileManager.default.fileExists(atPath: repoURL.path) else { return }
+
+        var changedPaths: Set<String> = []
+        var latestData: [String: Data] = [:]
+
+        for relPath in Self.watchedRelativePaths {
+            let url = repoURL.appendingPathComponent(relPath)
+            guard let data = try? Data(contentsOf: url) else { continue }
+            latestData[relPath] = data
+            if fileSnapshots[relPath] != data {
+                changedPaths.insert(relPath)
+            }
+        }
+
+        guard !changedPaths.isEmpty else { return }
+
+        if changedPaths.contains(Self.metaRelativePath) {
+            if let decoded = try? loadJSON(Self.metaRelativePath, as: MetaConfig.self) {
+                meta = decoded
+            }
+            fileSnapshots[Self.metaRelativePath] = latestData[Self.metaRelativePath]
+        }
+
+        var affectedKinds: Set<DatasetKind> = []
+        if changedPaths.contains(DatasetKind.games.jsonRelativePath) || changedPaths.contains("src/articles/game.md") {
+            affectedKinds.insert(.games)
+        }
+        if changedPaths.contains(DatasetKind.albums.jsonRelativePath) {
+            affectedKinds.insert(.albums)
+        }
+        if changedPaths.contains(DatasetKind.singles.jsonRelativePath) {
+            affectedKinds.insert(.singles)
+        }
+        if changedPaths.contains("src/articles/music.md") {
+            if notesChanged(for: .albums) { affectedKinds.insert(.albums) }
+            if notesChanged(for: .singles) { affectedKinds.insert(.singles) }
+        }
+        if changedPaths.contains(DatasetKind.booksZh.jsonRelativePath) {
+            affectedKinds.insert(.booksZh)
+        }
+        if changedPaths.contains(DatasetKind.booksEn.jsonRelativePath) {
+            affectedKinds.insert(.booksEn)
+        }
+        if changedPaths.contains("src/articles/read.md") {
+            if notesChanged(for: .booksZh) { affectedKinds.insert(.booksZh) }
+            if notesChanged(for: .booksEn) { affectedKinds.insert(.booksEn) }
+        }
+
+        var reloadedKinds: [DatasetKind] = []
+        for kind in DatasetKind.allCases where affectedKinds.contains(kind) {
+            if dirtyKinds.contains(kind) {
+                externalConflicts.insert(kind)
+            } else {
+                if (try? reloadKind(kind, preserveUUIDs: true)) != nil {
+                    reloadedKinds.append(kind)
+                }
+            }
+        }
+
+        // Only advance snapshots for files whose affected kinds didn't conflict
+        for relPath in changedPaths {
+            if !isPathInConflict(relPath) {
+                fileSnapshots[relPath] = latestData[relPath]
+            }
+        }
+
+        if !reloadedKinds.isEmpty {
+            let names = reloadedKinds.map(\.title).joined(separator: "、")
+            statusMessage = "已自动同步：\(names) \(formattedNow())"
+        }
+    }
+
+    func resolveConflictLoadExternal(kind: DatasetKind) {
+        errorMessage = nil
+        do {
+            try reloadKind(kind, preserveUUIDs: true)
+            dirtyKinds.remove(kind)
+            removedSlots[kind] = nil
+            externalConflicts.remove(kind)
+            isDirty = !dirtyKinds.isEmpty
+            captureSnapshot(for: kind)
+            statusMessage = "已加载外部「\(kind.title)」\(formattedNow())"
+        } catch {
+            errorMessage = "加载外部版本失败：\(error.localizedDescription)"
+        }
+    }
+
+    func dismissConflict(kind: DatasetKind) {
+        externalConflicts.remove(kind)
+        captureSnapshot(for: kind)
+        statusMessage = "已保留本地「\(kind.title)」改动"
+    }
+
+    private func notesChanged(for kind: DatasetKind) -> Bool {
+        let diskSlots = MarkdownSlotService.readSlots(repoURL: repoURL, target: kind.markdownTarget)
+        switch kind {
+        case .games:
+            return games.contains { (diskSlots[$0.effectiveSlotKey] ?? "") != $0.note.trimmingCharacters(in: .whitespacesAndNewlines) }
+        case .albums:
+            return albums.contains { (diskSlots[$0.effectiveSlotKey] ?? "") != $0.note.trimmingCharacters(in: .whitespacesAndNewlines) }
+        case .singles:
+            return singles.contains { (diskSlots[$0.effectiveSlotKey] ?? "") != $0.note.trimmingCharacters(in: .whitespacesAndNewlines) }
+        case .booksZh:
+            return booksZh.contains { (diskSlots[$0.effectiveSlotKey] ?? "") != $0.note.trimmingCharacters(in: .whitespacesAndNewlines) }
+        case .booksEn:
+            return booksEn.contains { (diskSlots[$0.effectiveSlotKey] ?? "") != $0.note.trimmingCharacters(in: .whitespacesAndNewlines) }
+        }
+    }
+
+    private func isPathInConflict(_ relPath: String) -> Bool {
+        if relPath == DatasetKind.games.jsonRelativePath || relPath == "src/articles/game.md" {
+            return externalConflicts.contains(.games)
+        }
+        if relPath == DatasetKind.albums.jsonRelativePath {
+            return externalConflicts.contains(.albums)
+        }
+        if relPath == DatasetKind.singles.jsonRelativePath {
+            return externalConflicts.contains(.singles)
+        }
+        if relPath == "src/articles/music.md" {
+            return externalConflicts.contains(.albums) || externalConflicts.contains(.singles)
+        }
+        if relPath == DatasetKind.booksZh.jsonRelativePath {
+            return externalConflicts.contains(.booksZh)
+        }
+        if relPath == DatasetKind.booksEn.jsonRelativePath {
+            return externalConflicts.contains(.booksEn)
+        }
+        if relPath == "src/articles/read.md" {
+            return externalConflicts.contains(.booksZh) || externalConflicts.contains(.booksEn)
+        }
+        return false
+    }
+
+    private func captureAllSnapshots() {
+        var next: [String: Data] = [:]
+        for relPath in Self.watchedRelativePaths {
+            let url = repoURL.appendingPathComponent(relPath)
+            if let data = try? Data(contentsOf: url) {
+                next[relPath] = data
+            }
+        }
+        fileSnapshots = next
+    }
+
+    private func captureSnapshot(for kind: DatasetKind) {
+        for relPath in [kind.jsonRelativePath, kind.markdownTarget.relativePath] {
+            let url = repoURL.appendingPathComponent(relPath)
+            if let data = try? Data(contentsOf: url) {
+                fileSnapshots[relPath] = data
+            }
+        }
     }
 
     // MARK: - Load
@@ -85,60 +273,80 @@ final class DatasetStore {
         }
 
         do {
-            meta = (try? loadJSON("src/.vuepress/data/meta.json", as: MetaConfig.self)) ?? .fallback
-
-            let gameSlots = MarkdownSlotService.readSlots(repoURL: repoURL, target: DatasetKind.games.markdownTarget)
-            games = try loadJSON(DatasetKind.games.jsonRelativePath, as: [GameRecord].self).map { item in
-                var copy = item
-                let key = copy.effectiveSlotKey
-                copy.note = gameSlots[key] ?? ""
-                copy.originalSlotKey = key
-                return copy
+            meta = (try? loadJSON(Self.metaRelativePath, as: MetaConfig.self)) ?? .fallback
+            for kind in DatasetKind.allCases {
+                try reloadKind(kind, preserveUUIDs: true)
             }
-
-            let albumSlots = MarkdownSlotService.readSlots(repoURL: repoURL, target: DatasetKind.albums.markdownTarget)
-            albums = try loadJSON(DatasetKind.albums.jsonRelativePath, as: [MusicRecord].self).map { item in
-                var copy = item
-                let key = copy.effectiveSlotKey
-                copy.note = albumSlots[key] ?? ""
-                copy.originalSlotKey = key
-                return copy
-            }
-
-            let singleSlots = MarkdownSlotService.readSlots(repoURL: repoURL, target: DatasetKind.singles.markdownTarget)
-            singles = try loadJSON(DatasetKind.singles.jsonRelativePath, as: [MusicRecord].self).map { item in
-                var copy = item
-                let key = copy.effectiveSlotKey
-                copy.note = singleSlots[key] ?? ""
-                copy.originalSlotKey = key
-                return copy
-            }
-
-            let zhSlots = MarkdownSlotService.readSlots(repoURL: repoURL, target: DatasetKind.booksZh.markdownTarget)
-            booksZh = try loadJSON(DatasetKind.booksZh.jsonRelativePath, as: [BookRecord].self).map { item in
-                var copy = item
-                let key = copy.effectiveSlotKey
-                copy.note = zhSlots[key] ?? ""
-                copy.originalSlotKey = key
-                return copy
-            }
-
-            let enSlots = MarkdownSlotService.readSlots(repoURL: repoURL, target: DatasetKind.booksEn.markdownTarget)
-            booksEn = try loadJSON(DatasetKind.booksEn.jsonRelativePath, as: [BookRecord].self).map { item in
-                var copy = item
-                let key = copy.effectiveSlotKey
-                copy.note = enSlots[key] ?? ""
-                copy.originalSlotKey = key
-                return copy
-            }
-
             dirtyKinds.removeAll()
             removedSlots.removeAll()
+            externalConflicts.removeAll()
             isDirty = false
+            captureAllSnapshots()
             ensureValidSelection()
             statusMessage = "已加载本地数据"
         } catch {
             errorMessage = "读取数据失败：\(error.localizedDescription)"
+        }
+    }
+
+    private func reloadKind(_ kind: DatasetKind, preserveUUIDs: Bool) throws {
+        let slots = MarkdownSlotService.readSlots(repoURL: repoURL, target: kind.markdownTarget)
+
+        switch kind {
+        case .games:
+            let existingIDs = preserveUUIDs ? Dictionary(games.map { ($0.effectiveSlotKey, $0.id) }, uniquingKeysWith: { first, _ in first }) : [:]
+            games = try loadJSON(kind.jsonRelativePath, as: [GameRecord].self).map { item in
+                var copy = item
+                let key = copy.effectiveSlotKey
+                if let reused = existingIDs[key] { copy.id = reused }
+                copy.note = slots[key] ?? ""
+                copy.originalSlotKey = key
+                return copy
+            }
+        case .albums:
+            let existingIDs = preserveUUIDs ? Dictionary(albums.map { ($0.effectiveSlotKey, $0.id) }, uniquingKeysWith: { first, _ in first }) : [:]
+            albums = try loadJSON(kind.jsonRelativePath, as: [MusicRecord].self).map { item in
+                var copy = item
+                let key = copy.effectiveSlotKey
+                if let reused = existingIDs[key] { copy.id = reused }
+                copy.note = slots[key] ?? ""
+                copy.originalSlotKey = key
+                return copy
+            }
+        case .singles:
+            let existingIDs = preserveUUIDs ? Dictionary(singles.map { ($0.effectiveSlotKey, $0.id) }, uniquingKeysWith: { first, _ in first }) : [:]
+            singles = try loadJSON(kind.jsonRelativePath, as: [MusicRecord].self).map { item in
+                var copy = item
+                let key = copy.effectiveSlotKey
+                if let reused = existingIDs[key] { copy.id = reused }
+                copy.note = slots[key] ?? ""
+                copy.originalSlotKey = key
+                return copy
+            }
+        case .booksZh:
+            let existingIDs = preserveUUIDs ? Dictionary(booksZh.map { ($0.effectiveSlotKey, $0.id) }, uniquingKeysWith: { first, _ in first }) : [:]
+            booksZh = try loadJSON(kind.jsonRelativePath, as: [BookRecord].self).map { item in
+                var copy = item
+                let key = copy.effectiveSlotKey
+                if let reused = existingIDs[key] { copy.id = reused }
+                copy.note = slots[key] ?? ""
+                copy.originalSlotKey = key
+                return copy
+            }
+        case .booksEn:
+            let existingIDs = preserveUUIDs ? Dictionary(booksEn.map { ($0.effectiveSlotKey, $0.id) }, uniquingKeysWith: { first, _ in first }) : [:]
+            booksEn = try loadJSON(kind.jsonRelativePath, as: [BookRecord].self).map { item in
+                var copy = item
+                let key = copy.effectiveSlotKey
+                if let reused = existingIDs[key] { copy.id = reused }
+                copy.note = slots[key] ?? ""
+                copy.originalSlotKey = key
+                return copy
+            }
+        }
+
+        if selectedKind == kind {
+            ensureValidSelection()
         }
     }
 
@@ -163,8 +371,10 @@ final class DatasetStore {
             }
             dirtyKinds.removeAll()
             removedSlots.removeAll()
+            externalConflicts.removeAll()
             isDirty = false
             refreshOriginalSlotKeys()
+            captureAllSnapshots()
             statusMessage = "已保存 \(formattedNow())"
         } catch {
             errorMessage = "保存失败：\(error.localizedDescription)"
@@ -177,8 +387,10 @@ final class DatasetStore {
             try saveKind(selectedKind)
             dirtyKinds.remove(selectedKind)
             removedSlots[selectedKind] = nil
+            externalConflicts.remove(selectedKind)
             isDirty = !dirtyKinds.isEmpty
             refreshOriginalSlotKeys(for: selectedKind)
+            captureSnapshot(for: selectedKind)
             statusMessage = "已保存「\(selectedKind.title)」\(formattedNow())"
         } catch {
             errorMessage = "保存失败：\(error.localizedDescription)"

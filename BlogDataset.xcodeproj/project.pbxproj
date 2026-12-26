@@ -24,6 +24,7 @@
 		B10000000000000000000015 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000015 /* SettingsView.swift */; };
 		B10000000000000000000016 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000018 /* Assets.xcassets */; };
 		B10000000000000000000017 /* MarkdownTextEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000019 /* MarkdownTextEditor.swift */; };
+		B10000000000000000000018 /* FileWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000020 /* FileWatcher.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -47,6 +48,7 @@
 		F10000000000000000000017 /* BlogDataset.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BlogDataset.entitlements; sourceTree = "<group>"; };
 		F10000000000000000000018 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F10000000000000000000019 /* MarkdownTextEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownTextEditor.swift; sourceTree = "<group>"; };
+		F10000000000000000000020 /* FileWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileWatcher.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -105,6 +107,7 @@
 				F10000000000000000000003 /* CleanJSON.swift */,
 				F10000000000000000000004 /* MarkdownSlotService.swift */,
 				F10000000000000000000005 /* DatasetStore.swift */,
+				F10000000000000000000020 /* FileWatcher.swift */,
 				F10000000000000000000006 /* ProcessManager.swift */,
 				F10000000000000000000007 /* LaunchAtLoginManager.swift */,
 			);
@@ -204,6 +207,7 @@
 				B10000000000000000000003 /* CleanJSON.swift in Sources */,
 				B10000000000000000000004 /* MarkdownSlotService.swift in Sources */,
 				B10000000000000000000005 /* DatasetStore.swift in Sources */,
+				B10000000000000000000018 /* FileWatcher.swift in Sources */,
 				B10000000000000000000006 /* ProcessManager.swift in Sources */,
 				B10000000000000000000007 /* LaunchAtLoginManager.swift in Sources */,
 				B10000000000000000000008 /* MenuBarPanelView.swift in Sources */,

@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct MainWindowView: View {
@@ -15,7 +16,15 @@ struct MainWindowView: View {
             ItemListView(store: store)
                 .navigationSplitViewColumnWidth(min: 250, ideal: 290, max: 360)
         } detail: {
-            detailEditor
+            VStack(spacing: 0) {
+                if store.externalConflicts.contains(store.selectedKind) {
+                    externalConflictBanner(for: store.selectedKind)
+                }
+                detailEditor
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            store.checkForExternalChanges()
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -33,9 +42,9 @@ struct MainWindowView: View {
                 }
                 .disabled(!store.isDirty)
                 .help("保存全部改动 (⌘S)")
+            }
 
-                Divider()
-
+            ToolbarItemGroup(placement: .primaryAction) {
                 Button {
                     processManager.togglePreview(repoPath: store.repoPath, port: store.previewPort)
                 } label: {
@@ -238,6 +247,30 @@ struct MainWindowView: View {
             systemImage: store.selectedKind.symbolName,
             description: Text("在中间列表选择一项，或点击右上角「新增」。")
         )
+    }
+
+    private func externalConflictBanner(for kind: DatasetKind) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
+            Text("检测到外部修改了「\(kind.title)」对应的文件，当前有未保存草稿。")
+                .font(.subheadline)
+            Spacer()
+            Button("加载外部版本") {
+                store.resolveConflictLoadExternal(kind: kind)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.orange)
+            .controlSize(.small)
+            Button("忽略") {
+                store.dismissConflict(kind: kind)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(Color.orange.opacity(0.14))
     }
 
     private var previewDotColor: Color {
